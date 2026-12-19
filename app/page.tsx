@@ -3,6 +3,7 @@ import { useState } from "react";
 import Results from "@/components/Results";
 import { TEMPLATES } from "@/lib/templates";
 import type { EstimateResult } from "@/lib/engine";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
   const [users, setUsers] = useState(500);
@@ -14,6 +15,8 @@ export default function Home() {
   const [result, setResult] = useState<EstimateResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const [name, setName] = useState("");
 
   function setHour(hour: number, value: number) {
     setRps((prev) => prev.map((v, i) => (i === hour ? value : v)));
@@ -40,6 +43,28 @@ export default function Home() {
       setError("Could not reach the server. Check your internet and try again.");
     }
     setLoading(false);
+  }
+
+    async function save() {
+    setError("");
+    try {
+      const res = await fetch("/api/scenarios", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          workload: { users, rps, storageGb, dataOutGb, needsOsControl, dataOnCampus },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not save.");
+        return;
+      }
+      router.push(`/scenario/${data.id}`);
+    } catch {
+      setError("Could not reach the server. Try again.");
+    }
   }
 
   const input = "mt-1 w-full rounded border border-gray-300 bg-white p-2 text-black";
@@ -118,6 +143,22 @@ export default function Home() {
           {error && <p className="text-sm text-red-700">{error}</p>}
         </form>
 
+                {result && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-white p-4">
+            <input
+              className="rounded border border-gray-300 bg-white p-2 text-sm text-black"
+              placeholder="Name this scenario"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <button type="button" onClick={save}
+              className="rounded bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">
+              Save scenario
+            </button>
+            <a href="/compare" className="text-sm text-blue-700 underline">Compare scenarios</a>
+            <a href="/how-we-decide" className="text-sm text-blue-700 underline">How we decide</a>
+          </div>
+        )}
         {result && <Results result={result} />}
       </div>
     </main>
