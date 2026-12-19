@@ -1,36 +1,117 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CloudWise
 
-## Getting Started
+## 1. Project overview
+- **Project:** CloudWise
+- **Name and roll number:** [Your full name], 2500320100581
+- **Problem chosen:** 2, CloudWise
+- **Summary:** Cloud service-model advisor: recommends, prices and simulates scaling for startup workloads.
 
-First, run the development server:
+## 2. System parameters
+All values are in one file: `config.ts`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+| Parameter | Value |
+|---|---|
+| Target utilisation | 70% per instance |
+| Minimum instances | 1, at every hour |
+| Scale-up delay | 1 hour |
+
+The ABES Cloud rate card is also in `config.ts`. The calculation code is in `lib/engine/`.
+
+## 3. Technical architecture
+Diagram: `docs/architecture.png`
+
+| Layer | Service | Runs on | Service model | Why |
+|---|---|---|---|---|
+| Frontend | Next.js pages | Vercel (Hobby) | PaaS | Vercel builds and serves the app; we manage no servers |
+| Backend | Next.js API routes as serverless functions | Vercel | PaaS (serverless) | Code runs on demand and scales by itself |
+| Database | Neon Postgres | Neon (Free) | PaaS (managed database) | Neon runs and backs up the database; we only use it |
+| Storage | Not needed | n/a | n/a | No files are stored |
+| Code | GitHub | GitHub | SaaS | Hosted source control |
+
+**Deployment model:** public cloud. Vercel and Neon are shared infrastructure that anyone can use.
+
+The app is stateless: nothing important lives in server memory or on disk. All saved data is in Neon, so a restart or redeploy loses nothing. There are no secrets in the code. The database URL is an environment variable.
+
+## 4. Proof of zero cost
+- Vercel Hobby (free)
+- Neon Free
+- GitHub (free)
+
+No card was entered and no paid plan was started on any platform.
+
+## 5. Scaling to 800 users
+If all 800 students use the app at once:
+- **What fails first:** the free Neon database, because of its connection limit and its wake-up delay after 5 idle minutes. Saving and loading scenarios would slow down or briefly error. Estimating costs touches no database, so it keeps working.
+- **How elasticity helps:** Vercel runs each API request as a serverless function and starts more copies as traffic grows. Neon's pooled connection string lets many functions share few database connections. The free Vercel plan pauses the project if usage goes over its limit, and it is never billed.
+- **With more budget:** a paid database with a higher connection limit, plus caching of repeated estimates.
+
+## 6. Setup and API
+**Run locally**
+```
+git clone https://github.com/IshaanAg57/CloudWise.git
+cd CloudWise
+npm install
+```
+Create `.env.local` with the variable below, then run `npm run dev` and open http://localhost:3000.
+
+**Environment variables (`.env.example`)**
+- `DATABASE_URL`: the Neon Postgres connection string
+
+**Database table**
+```sql
+create table scenarios (
+  id text primary key,
+  name text not null,
+  workload jsonb not null,
+  result jsonb not null,
+  created_at timestamptz not null default now()
+);
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**API endpoints**
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | `{ roll_no, problem, commit }` |
+| POST | `/api/estimate` | Takes a workload, returns the full cost breakdown |
+| POST | `/api/scenarios` | Saves a named scenario, returns `{ id }` |
+| GET | `/api/scenarios` | Lists saved scenarios |
+| GET | `/api/scenarios/{id}` | Returns one saved scenario |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Pages: `/` (form), `/how-we-decide`, `/scenario/{id}` (shareable link), `/compare`.
 
-## Learn More
+**`POST /api/estimate` request**
+```json
+{
+  "users": 500,
+  "rps": [5,3,2,2,2,3,10,40,120,260,300,280,200,240,290,250,150,60,30,20,15,10,8,6],
+  "storageGb": 100,
+  "dataOutGb": 50,
+  "needsOsControl": false,
+  "dataOnCampus": false
+}
+```
+`rps` must have exactly 24 values, in requests per second, one for each hour.
 
-To learn more about Next.js, take a look at the following resources:
+**Response fields**
+- `recommendation`: `service`, `deployment` and `reasons`
+- `costs`: `onDemandIaas`, `reservedIaas`, `paas`, `saas` and `onPremise`, each with `compute`, `storage`, `transfer`, `total` and `detail`
+- `elasticity`: `needed`, `fixed`, `available`, `breaches`, `wastePct`, `fixedMonthlyCost`, `scaledMonthlyCost` and `monthlySaving`
+- `meta`: `peakRps` and `vmSize`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Invalid input returns HTTP 400 with `{ "error": "..." }`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Assumptions**
+- On-demand cost uses the instances needed each hour.
+- The scale-up delay shows up as SLA breach hours, not as extra cost.
+- SaaS includes storage and transfer.
+- On-premise servers are sized for the peak hour.
 
-## Deploy on Vercel
+## 7. Important links
+- Live demo: [your main Vercel URL]
+- Health: [your main Vercel URL]/health
+- GitHub: https://github.com/IshaanAg57/CloudWise
+- Demo video: [video link]
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 8. Declaration
+This is my own individual work. AI tools used: [Claude (Anthropic), used for guidance, explanations, and help writing and debugging parts of the code and README.]
