@@ -19,3 +19,4 @@ export function estimate(w: Workload) {
   const recommendation = recommend(w, costs, peakRps);
   return { recommendation, costs, elasticity, meta: { peakRps, vmSize: od.size } };
 }
+export type EstimateResult = ReturnType<typeof estimate>;
