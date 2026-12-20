@@ -2,7 +2,7 @@
 
 ## 1. Project overview
 - **Project:** CloudWise
-- **Name and roll number:** [Your full name], 2500320100581
+- **Name and roll number:** Ishaan Agarwal, 2500320100581
 - **Problem chosen:** 2, CloudWise
 - **Summary:** Cloud service-model advisor: recommends, prices and simulates scaling for startup workloads.
 
@@ -10,7 +10,6 @@
 All values are in one file: `config.ts`.
 
 | Parameter | Value |
-|---|---|
 | Target utilisation | 70% per instance |
 | Minimum instances | 1, at every hour |
 | Scale-up delay | 1 hour |
@@ -21,7 +20,6 @@ The ABES Cloud rate card is also in `config.ts`. The calculation code is in `lib
 Diagram: `docs/architecture.png`
 
 | Layer | Service | Runs on | Service model | Why |
-|---|---|---|---|---|
 | Frontend | Next.js pages | Vercel (Hobby) | PaaS | Vercel builds and serves the app; we manage no servers |
 | Backend | Next.js API routes as serverless functions | Vercel | PaaS (serverless) | Code runs on demand and scales by itself |
 | Database | Neon Postgres | Neon (Free) | PaaS (managed database) | Neon runs and backs up the database; we only use it |
@@ -107,11 +105,13 @@ Invalid input returns HTTP 400 with `{ "error": "..." }`.
 - SaaS includes storage and transfer.
 - On-premise servers are sized for the peak hour.
 
+**Bonus feature:** break-even chart (month when on-premise becomes cheaper than cloud). It treats on-premise as the full 2,40,000 paid upfront, while the cost table spreads it over 36 months.
+
 ## 7. Important links
-- Live demo: [your main Vercel URL]
-- Health: [your main Vercel URL]/health
+- Live demo: https://cloud-wise-xi.vercel.app/
+- Health: https://cloud-wise-xi.vercel.app/health
 - GitHub: https://github.com/IshaanAg57/CloudWise
-- Demo video: [video link]
+- Demo video: https://drive.google.com/drive/folders/1Y7OfQXTHzlxipgmee-KIiuDnBuTLTjRD?usp=sharing
 
 ## 8. Declaration
 This is my own individual work. AI tools used: [Claude (Anthropic), used for guidance, explanations, and help writing and debugging parts of the code and README.]
