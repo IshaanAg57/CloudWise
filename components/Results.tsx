@@ -1,5 +1,6 @@
 import type { EstimateResult } from "@/lib/engine";
 import ElasticityChart from "./ElasticityChart";
+import BreakEvenChart from "./BreakEvenChart";
 
 const inr = (n: number) =>
   "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -79,7 +80,7 @@ export default function Results({ result }: { result: EstimateResult }) {
             fixed={elasticity.fixed}
             available={elasticity.available}
           />
-        </div>
+        </div>  
         <h3 className="mt-4 font-semibold">SLA breach hours</h3>
         {elasticity.breaches.length === 0 ? (
           <p className="text-sm text-green-700">None. The scale-up delay never left you short.</p>
@@ -92,6 +93,12 @@ export default function Results({ result }: { result: EstimateResult }) {
             ))}
           </ul>
         )}
+      </section>
+            <section className="rounded-lg border bg-white p-4">
+        <h2 className="text-lg font-semibold">Break-even: on-premise vs cloud</h2>
+        <div className="mt-2">
+          <BreakEvenChart costs={costs} peakRps={meta.peakRps} />
+        </div>
       </section>
     </div>
   );
